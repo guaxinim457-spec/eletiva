@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>BirdX Social</title>
+
+<style>
+
+:root{
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --text:#222;
+    --border:#dfe3e8;
+    --primary:#1d9bf0;
+}
+
+body.dark{
+    --bg:#000;
+    --card:#16181c;
+    --text:#fff;
+    --border:#2f3336;
+    --primary:#fff;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    transition:.3s;
+}
+
+header{
+    position:sticky;
+    top:0;
+    z-index:10;
+
+    background:var(--card);
+
+    border-bottom:1px solid var(--border);
+
+    padding:15px;
+}
+
+.header-content{
+    max-width:800px;
+    margin:auto;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.logo{
+    font-size:24px;
+    font-weight:bold;
+}
+
+.theme-btn{
+    border:none;
+    padding:10px 16px;
+    border-radius:20px;
+    cursor:pointer;
+    background:var(--primary);
+    color:#fff;
+}
+
+body.dark .theme-btn{
+    color:#000;
+}
+
+.container{
+    max-width:800px;
+    margin:auto;
+    padding:20px;
+}
+
+.compose{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:15px;
+    padding:20px;
+    margin-bottom:20px;
+}
+
+textarea{
+    width:100%;
+    min-height:120px;
+
+    resize:vertical;
+
+    background:transparent;
+
+    color:var(--text);
+
+    border:1px solid var(--border);
+
+    border-radius:10px;
+
+    padding:12px;
+
+    font-size:15px;
+}
+
+.actions{
+    margin-top:12px;
+    display:flex;
+    justify-content:flex-end;
+}
+
+.post-btn{
+    border:none;
+    cursor:pointer;
+
+    background:var(--primary);
+    color:white;
+
+    padding:10px 20px;
+
+    border-radius:25px;
+
+    font-weight:bold;
+}
+
+body.dark .post-btn{
+    color:black;
+}
+
+.feed{
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+}
+
+.post{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:15px;
+    padding:18px;
+}
+
+.post-header{
+    font-weight:bold;
+    margin-bottom:8px;
+}
+
+.post-content{
+    line-height:1.6;
+    white-space:pre-wrap;
+}
+
+.post-footer{
+    display:flex;
+    gap:10px;
+    margin-top:15px;
+}
+
+.small-btn{
+    border:none;
+    cursor:pointer;
+    border-radius:20px;
+    padding:8px 12px;
+    background:var(--primary);
+    color:white;
+}
+
+body.dark .small-btn{
+    color:black;
+}
+
+.comments{
+    margin-top:15px;
+    border-top:1px solid var(--border);
+    padding-top:15px;
+}
+
+.comment{
+    padding:8px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.comment-input{
+    display:flex;
+    gap:10px;
+    margin-top:10px;
+}
+
+.comment-input input{
+    flex:1;
+
+    padding:10px;
+
+    border-radius:10px;
+
+    border:1px solid var(--border);
+
+    background:transparent;
+
+    color:var(--text);
+}
+
+.loading{
+    text-align:center;
+    padding:30px;
+}
+
+@media(max-width:700px){
+
+    .container{
+        padding:10px;
+    }
+
+    .comment-input{
+        flex-direction:column;
+    }
+
+}
+
+</style>
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+
+        <div class="logo">
+            BirdX Social
+        </div>
+
+        <button id="themeBtn" class="theme-btn">
+            Alternar Tema
+        </button>
+
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="compose">
+
+        <textarea
+            id="postText"
+            placeholder="O que está acontecendo?"
+        ></textarea>
+
+        <div class="actions">
+
+            <button
+                id="publishBtn"
+                class="post-btn">
+                Publicar
+            </button>
+
+        </div>
+
+    </div>
+
+    <div id="feed" class="feed">
+        <div class="loading">
+            Carregando publicações...
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const CONFIG = {
+    WEB_APP_URL:
+    "https://script.google.com/macros/s/AKfycbwOHS3_oQLwxajLvgGbuHnLzgulRH96q527GLqiWz_x3bv3sJCHJYVOabyxIfowvWattQ/exec"
+};
+
+function jsonp(url){
+
+    return new Promise((resolve,reject)=>{
+
+        const callbackName =
+            "jsonp_" +
+            Date.now() +
+            "_" +
+            Math.floor(Math.random()*99999);
+
+        window[callbackName] = function(data){
+
+            resolve(data);
+
+            delete window[callbackName];
+
+            script.remove();
+        };
+
+        const script =
+            document.createElement("script");
+
+        script.src =
+            url +
+            (url.includes("?") ? "&" : "?") +
+            "callback=" +
+            callbackName;
+
+        script.onerror =
+            ()=>reject();
+
+        document.body.appendChild(script);
+
+    });
+
+}
+
+const feed =
+document.getElementById("feed");
+
+async function loadPosts(){
+
+    try{
+
+        const data =
+            await jsonp(
+                CONFIG.WEB_APP_URL +
+                "?action=listPosts"
+            );
+
+        renderPosts(
+            data.posts || []
+        );
+
+    }catch(err){
+
+        feed.innerHTML =
+        "<div class='loading'>Erro ao carregar.</div>";
+
+    }
+
+}
+
+function escapeHtml(text){
+
+    return text
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;");
+
+}
+
+function renderPosts(posts){
+
+    if(!posts.length){
+
+        feed.innerHTML =
+        "<div class='loading'>Nenhuma publicação.</div>";
+
+        return;
+    }
+
+    feed.innerHTML = "";
+
+    posts.forEach(post=>{
+
+        const div =
+        document.createElement("div");
+
+        div.className = "post";
+
+        div.innerHTML = `
+
+            <div class="post-header">
+                Usuário
+            </div>
+
+            <div class="post-content">
+                ${escapeHtml(post.text)}
+            </div>
+
+            <div class="post-footer">
+
+                <button
+                    class="small-btn"
+                    onclick="likePost('${post.id}')">
+
+                    ❤️ ${post.likes}
+
+                </button>
+
+            </div>
+
+            <div class="comments">
+
+                <strong>
+                    Comentários
+                </strong>
+
+                <div>
+                    ${
+                        post.comments.map(c=>`
+
+                            <div class="comment">
+                                ${escapeHtml(c)}
+                            </div>
+
+                        `).join("")
+                    }
+                </div>
+
+                <div class="comment-input">
+
+                    <input
+                        id="comment_${post.id}"
+                        placeholder="Escreva um comentário"
+                    >
+
+                    <button
+                        class="small-btn"
+                        onclick="addComment('${post.id}')">
+
+                        Comentar
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        `;
+
+        feed.appendChild(div);
+
+    });
+
+}
+
+async function publishPost(){
+
+    const text =
+    document.getElementById("postText")
+    .value
+    .trim();
+
+    if(!text){
+
+        alert(
+            "Digite uma mensagem."
+        );
+
+        return;
+    }
+
+    await jsonp(
+
+        CONFIG.WEB_APP_URL +
+
+        "?action=addPost&text=" +
+
+        encodeURIComponent(text)
+
+    );
+
+    document
+    .getElementById("postText")
+    .value = "";
+
+    loadPosts();
+
+}
+
+async function likePost(id){
+
+    await jsonp(
+
+        CONFIG.WEB_APP_URL +
+
+        "?action=like&id=" +
+
+        encodeURIComponent(id)
+
+    );
+
+    loadPosts();
+
+}
+
+async function addComment(id){
+
+    const input =
+    document.getElementById(
+        "comment_" + id
+    );
+
+    const text =
+    input.value.trim();
+
+    if(!text){
+        return;
+    }
+
+    await jsonp(
+
+        CONFIG.WEB_APP_URL +
+
+        "?action=addComment" +
+
+        "&id=" +
+
+        encodeURIComponent(id) +
+
+        "&comment=" +
+
+        encodeURIComponent(text)
+
+    );
+
+    input.value = "";
+
+    loadPosts();
+
+}
+
+document
+.getElementById("publishBtn")
+.addEventListener(
+    "click",
+    publishPost
+);
+
+document
+.getElementById("themeBtn")
+.addEventListener(
+    "click",
+    ()=>{
+
+        document.body
+        .classList
+        .toggle("dark");
+
+    }
+);
+
+loadPosts();
+
+setInterval(
+    loadPosts,
+    10000
+);
+
+</script>
+
+</body>
+</html>
